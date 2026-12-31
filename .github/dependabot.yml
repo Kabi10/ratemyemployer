@@ -1,12 +1,9 @@
-﻿version: 2
+version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-    reviewers:
-      - "Kabi10"
+      interval: "monthly"
     labels:
       - "dependencies"
     versioning-strategy: increase
@@ -14,5 +11,5 @@ updates:
       dependencies:
         patterns:
           - "*"
-    target-branch: "develop"
+    target-branch: "main"
     open-pull-requests-limit: 3

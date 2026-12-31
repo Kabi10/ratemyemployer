@@ -1,32 +1,52 @@
-'use client';
-
-// React and Next.js imports
 import Link from 'next/link';
+import { RecordItem } from '@/components/RecordItem';
+import { ReviewItem } from '@/components/ReviewItem';
+import { PUBLIC_RECORD_COLUMNS, type PublicRecord } from '@/lib/publicRecords';
+import { REVIEW_COLUMNS, type PublicReview } from '@/lib/reviews';
+import { supabaseServer } from '@/lib/supabaseServer';
+import { plural } from '@/lib/utils';
 
-// Components and utilities
-import { HomeClient } from '@/components/HomeClient';
+export default async function HomePage() {
+  const supabase = await supabaseServer();
+  const [reviews, records] = await Promise.all([
+    supabase.from('reviews').select(`${REVIEW_COLUMNS}, company:companies(id, name)`)
+      .eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
+    supabase.from('public_records').select(PUBLIC_RECORD_COLUMNS, { count: 'exact' })
+      .order('decision_date', { ascending: false, nullsFirst: false }).limit(4),
+  ]);
+  const latest = (reviews.data ?? []) as unknown as (PublicReview & { company: { id: number; name: string } })[];
 
-export default function HomePage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-      <div className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-8">
-        <div className="text-center space-y-12 sm:space-y-16 md:space-y-20">
-          <div className="space-y-6 sm:space-y-8">
-            <h1 className="text-6xl sm:text-7xl md:text-8xl lg:text-9xl tracking-tight font-extrabold">
-              <span className="block bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 leading-tight opacity-0 animate-fade-in-up [animation-delay:200ms]">
-                Rate My Employer
-              </span>
-              <span className="block text-4xl sm:text-5xl md:text-6xl mt-4 sm:mt-6 text-gray-600 dark:text-gray-300 opacity-0 animate-fade-in [animation-delay:400ms]">
-                Share Your Work Experience
-              </span>
-            </h1>
-            <p className="mt-8 max-w-2xl mx-auto text-xl sm:text-2xl text-gray-600 dark:text-gray-300 opacity-0 animate-fade-in [animation-delay:600ms]">
-              Help others make informed career decisions.
+    <>
+      <section className="pb-12">
+        <h1 className="max-w-2xl text-4xl sm:text-5xl">Check an employer before you say yes</h1>
+        <p className="mt-4 max-w-prose text-lg">
+          Search reviews from people who worked there, and {records.count ? plural(records.count, 'penalty', 'penalties') : 'penalties'} published by government.
+        </p>
+        <form action="/companies" className="mt-6 flex max-w-xl flex-wrap gap-3">
+          <label htmlFor="q" className="sr-only">Company name</label>
+          <input id="q" name="q" type="search" required placeholder="Company name" className="field min-w-[12rem] flex-1" />
+          <button className="btn-hivis">Search</button>
+        </form>
+      </section>
+
+      <div className="grid gap-12 lg:grid-cols-2">
+        <section>
+          <h2 className="mb-3">Latest reviews</h2>
+          {latest.length ? (
+            <div className="rows">{latest.map((review) => <ReviewItem key={review.id} review={review} company={review.company} />)}</div>
+          ) : (
+            <p className="border-y border-line py-6">
+              There are no reviews here yet. <Link href="/companies/new" className="link">Write the first one</Link>.
             </p>
-          </div>
-          <HomeClient />
-        </div>
+          )}
+        </section>
+        <section>
+          <h2 className="mb-3">Latest government penalties</h2>
+          <div className="rows">{((records.data ?? []) as PublicRecord[]).map((record) => <RecordItem key={record.id} record={record} />)}</div>
+          <p className="mt-4"><Link href="/records" className="link">See all penalties</Link></p>
+        </section>
       </div>
-    </div>
+    </>
   );
 }

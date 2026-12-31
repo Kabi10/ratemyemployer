@@ -1,47 +1,23 @@
-'use client'
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { ReviewItem } from '@/components/ReviewItem';
+import { REVIEW_COLUMNS, type PublicReview } from '@/lib/reviews';
+import { supabaseServer } from '@/lib/supabaseServer';
 
-import { useParams } from 'next/navigation';
-import Link from 'next/link';
+export const metadata: Metadata = { title: 'Review' };
 
-import { StarIcon } from '@heroicons/react/20/solid';
-
-import { useCompany } from '@/hooks/useCompany';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
-import { ErrorDisplay } from '@/components/ErrorDisplay';
-import { ReviewCard } from '@/components/ReviewCard';
-
-export const dynamic = 'force-dynamic';
-
-export default function ReviewPage() {
-  const params = useParams();
-  const id = params?.id;
-  const { company, loading, error } = useCompany(id as string, { withReviews: true });
-  const review = company?.reviews?.find(r => r.id?.toString() === id);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner size="lg" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return <ErrorDisplay message={error} />;
-  }
-
-  if (!review) {
-    return <ErrorDisplay message="Review not found" />;
-  }
-
+export default async function ReviewPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
+  if (!/^\d{1,15}$/.test(params.id)) notFound();
+  const supabase = await supabaseServer();
+  const { data } = await supabase.from('reviews').select(`${REVIEW_COLUMNS}, company:companies(id, name)`)
+    .eq('id', Number(params.id)).eq('status', 'approved').maybeSingle();
+  if (!data) notFound();
+  const review = data as unknown as PublicReview & { company: { id: number; name: string } };
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-          <h1 className="text-2xl font-bold mb-6">Review for {company?.name}</h1>
-          <ReviewCard review={review} />
-        </div>
-      </div>
-    </div>
+    <>
+      <h1>Review of {review.company.name}</h1>
+      <ReviewItem review={review} company={review.company} full />
+    </>
   );
 }
