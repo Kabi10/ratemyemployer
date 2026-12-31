@@ -43,7 +43,7 @@ npm run test:access   # who may read and change what; needs the local database
 
 ## Government penalties
 
-Run `npm run import:records` again to update the lists. Entries that are no longer published are removed. If a source returns far fewer entries than before, the script stops and changes nothing. Add `-- --dry-run` to see what it would do,.
+Run `npm run import:records` again to update the lists. Entries that are no longer published are removed. If a source returns far fewer entries than before, the script stops and changes nothing. Add `-- --dry-run` to see what it would do.
 
 **Permission.** Canada allows [non-commercial copying](https://www.canada.ca/en/transparency/terms.html) with credit. Ask first if the site will earn money. British Columbia requires [written permission](https://www2.gov.bc.ca/gov/content/home/copyright) for any copying, so its list is only imported when you ask for it with `-- --only=bc_esb`.
 
