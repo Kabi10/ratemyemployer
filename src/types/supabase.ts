@@ -424,7 +424,6 @@ export type Database = {
       get_financial_distress_companies: { Args: never; Returns: Json }
       get_growth_statistics: { Args: never; Returns: Json }
       get_industry_statistics: { Args: never; Returns: Json }
-      get_location_statistics: { Args: never; Returns: Json }
       get_rising_startup_companies: { Args: never; Returns: Json }
       get_size_statistics: {
         Args: never

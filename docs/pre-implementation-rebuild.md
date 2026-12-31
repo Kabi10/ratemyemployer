@@ -15,3 +15,9 @@
 **Approach.** Keep the database and add one migration. Replace the app with only the pages people need. Add official government penalties instead of copying other sites' reviews.
 
 **Approval.** The owner asked for the site to work and for outside content. They have not yet reviewed this approach. The pull request is where they can.
+
+## Second migration, found while setting up the hosted database
+
+**Existing functionality.** The first migration adds three made-up companies, and `get_location_statistics` shows anyone averages that include unapproved reviews. No page uses either.
+
+**Approach.** Old migrations stay as they are, so a new one, `20261231000001_remove_samples.sql`, removes both.
