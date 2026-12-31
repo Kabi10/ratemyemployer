@@ -21,7 +21,7 @@ export default async function HomePage() {
       <section className="pb-12">
         <h1 className="max-w-2xl text-4xl sm:text-5xl">Check an employer before you say yes</h1>
         <p className="mt-4 max-w-prose text-lg">
-          Search reviews from people who worked there, and {records.count ? plural(records.count, 'penalty', 'penalties') : 'penalties'} published by the Canadian and BC governments.
+          Search reviews from people who worked there, and {records.count ? plural(records.count, 'penalty', 'penalties') : 'penalties'} published by government.
         </p>
         <form action="/companies" className="mt-6 flex max-w-xl flex-wrap gap-3">
           <label htmlFor="q" className="sr-only">Company name</label>

@@ -1,6 +1,7 @@
 /**
  * Loads employer violations published by the Government of Canada and the BC Employment
- * Standards Branch. Run weekly: npm run import:records [-- --dry-run] [-- --only=ircc|bc_esb]
+ * Standards Branch. Run weekly: npm run import:records [-- --dry-run] [-- --only=bc_esb]
+ * Only the federal list is read by default: BC requires written permission to copy its list.
  * Needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
  */
 import { readFileSync } from 'node:fs';
@@ -162,10 +163,10 @@ async function save(source: PublicRecordSource, records: PublicRecordInsert[]) {
 
 async function main() {
   const dryRun = process.argv.includes('--dry-run');
-  const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
+  const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7) ?? 'ircc';
   const readers = { ircc: readFederal, bc_esb: readBc } as const;
   let failed = false;
-  await Promise.all((Object.keys(readers) as PublicRecordSource[]).filter((s) => !only || s === only).map(async (source) => {
+  await Promise.all((Object.keys(readers) as PublicRecordSource[]).filter((s) => s === only).map(async (source) => {
     try {
       const records = numberRepeats(await readers[source]());
       if (dryRun) console.log(source, records.length, JSON.stringify(records.slice(0, 3), null, 1));

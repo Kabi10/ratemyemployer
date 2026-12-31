@@ -11,7 +11,7 @@ export default function AboutPage() {
       <h2>Reviews</h2>
       <p>People who worked somewhere write about it here. Reviews are their opinions and experiences. We do not verify where they worked, and we never copy reviews from other sites or write them ourselves.</p>
       <h2>Government penalties</h2>
-      <p>These come from official lists published by the Government of Canada and BC Employment Standards. We copy the employer, city, reason, penalty and date, and link to the source. When an entry is removed from the official list, it goes from here the next time we copy it.</p>
+      <p>These come from official government lists. We copy the employer, city, reason, penalty and date, and link to the source. When an entry is removed from the official list, it goes from here the next time we copy it.</p>
       <h2>Rules for reviews</h2>
       <ul>
         <li>Write only about a place where you have worked.</li>
