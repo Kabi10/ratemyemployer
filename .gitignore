@@ -1,53 +1,29 @@
 # Dependencies
 /node_modules
-/.pnp
-.pnp.js
 
-# Testing and generated reports
-coverage/
-/reports
-system-check-report.json
-
-# Next.js and build artifacts
+# Build output
 /.next/
 /out/
-/build
-/deploy
-/scripts/dist
-.cache/
-temp/
-
-# TypeScript
 *.tsbuildinfo
 next-env.d.ts
+/coverage/
+/test-results/
 
-# Local environment and deployment configuration
-*.env*
+# Secrets and local data
+.env*
 !.env.example
-.vercel
-
-# Local data and database backups
-*.csv
+*.pem
+*.key
+*.dump
 *.backup
-*.json
-!package.json
-!package-lock.json
+.vercel
+/supabase/.temp/
+/supabase/.branches/
+/supabase/seed/
 
-# Editor and OS files
+# Editors and system files
 .idea/
 .vscode/
-*.sublime-*
-*.swp
-*.swo
 .DS_Store
 Thumbs.db
-
-# Logs and diagnostics
 *.log
-*.heapprofile
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Private keys
-*.pem

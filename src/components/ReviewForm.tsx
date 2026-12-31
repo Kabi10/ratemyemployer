@@ -1,429 +1,119 @@
-'use client'
+'use client';
 
-import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { supabase } from '@/lib/supabaseClient';
-import { reviewSchema, type ReviewFormData, employmentStatusEnum } from '@/lib/schemas';
-import { useAuth } from '@/contexts/AuthContext';
-import Link from 'next/link';
-import type { CompanyId, JoinedCompany, ReviewInsert, Review } from '@/types/database';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { LoadingSpinner } from './ui/loading-spinner';
-import { useToast } from './ui/use-toast';
-import { PostgrestError } from '@supabase/supabase-js';
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { EMPLOYMENT_TYPES, fieldErrors, reviewSchema, type ReviewInput } from '@/lib/reviews';
+import { supabaseBrowser } from '@/lib/supabaseBrowser';
 
-/**
- * src/components/ReviewForm.tsx
- * Review form component for creating and editing reviews
- */
-
-// External imports
-
-// Internal imports
-
-interface ReviewFormProps {
+interface Props {
   companyId: number;
-  onSuccess?: () => void;
-  onSubmit?: (data: ReviewFormData) => Promise<void>;
-  initialData?: Partial<ReviewFormData>;
+  /** Set when editing a review that was already sent */
+  reviewId?: number;
+  initial?: Partial<ReviewInput>;
 }
 
-const commonPositions = [
-  'Software Engineer',
-  'Product Manager',
-  'Data Scientist',
-  'UX Designer',
-  'Marketing Manager',
-  'Sales Representative',
-  'Customer Support',
-  'Human Resources',
-  'Financial Analyst',
-  'Project Manager',
-  'Business Analyst',
-  'Operations Manager',
-  'Account Manager',
-  'Quality Assurance',
-  'DevOps Engineer'
-];
+function Field({ name, label, error, children }: { name: string; label: string; error?: string; children: ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={name} className="label">{label}</label>
+      {children}
+      {error && <p id={`${name}-error`} className="mt-1 text-alert">{error}</p>}
+    </div>
+  );
+}
 
-const employmentOptions = [
-  { value: 'Full-time', label: 'Full Time' },
-  { value: 'Part-time', label: 'Part Time' },
-  { value: 'Contract', label: 'Contract' },
-  { value: 'Intern', label: 'Intern' }
-];
-
-export const ReviewForm = ({
-  initialData,
-  companyId,
-  onSubmit,
-  onSuccess
-}: ReviewFormProps) => {
-  const { user } = useAuth();
+export function ReviewForm({ companyId, reviewId, initial = {} }: Props) {
   const router = useRouter();
-  const { toast } = useToast();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [selectedCompany, setSelectedCompany] = useState<JoinedCompany | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [rating, setRating] = useState(initial.rating ?? 0);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    reset,
-    setValue,
-    watch
-  } = useForm<ReviewFormData>({
-    resolver: zodResolver(reviewSchema),
-    defaultValues: {
-      company_id: companyId,
-      title: '',
-      rating: 0,
-      pros: '',
-      cons: '',
-      position: '',
-      status: 'pending' as const,
-      employment_status: 'Full-time' as const,
-      is_current_employee: false,
-      reviewer_name: '',
-      reviewer_email: '',
-      ...initialData
-    }
-  });
-
-  const rating = watch('rating');
-  const position = watch('position');
-  const pros = watch('pros');
-  const cons = watch('cons');
-
-  useEffect(() => {
-    let isMounted = true;
-
-    const fetchCompanyData = async () => {
-      if (!companyId) {
-        setIsLoading(false);
-        return;
-      }
-
-      try {
-        const { data: company, error } = await supabase
-          .from('companies')
-          .select('*, reviews(*)')
-          .eq('id', companyId)
-          .single();
-
-        if (error) throw error;
-
-        if (isMounted && company) {
-          setSelectedCompany(company as JoinedCompany);
-        }
-      } catch (err) {
-        console.error('Error fetching company:', err);
-        toast({
-          title: "Error",
-          description: "Failed to load company data. Please try again.",
-          variant: "destructive",
-        });
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
-      }
-    };
-
-    fetchCompanyData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [companyId, toast]);
-
-  // Auth gate: show CTA instead of form when not signed in
-  if (!user) {
-    return (
-      <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
-        <p className="mb-2 font-medium">Please sign in to write a review.</p>
-        <Link href="/auth/login?signup=true" className="underline underline-offset-2">
-          Sign in / Create account
-        </Link>
-      </div>
-    );
-  }
-
-  const handleReviewSubmit = async (data: ReviewFormData) => {
-    if (!user) {
-      router.push('/auth/login?redirectTo=' + encodeURIComponent(window.location.pathname));
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const parsed = reviewSchema.safeParse({
+      ...Object.fromEntries(form),
+      rating,
+      is_current_employee: form.get('is_current_employee') === 'yes',
+      recommend: form.get('recommend') === 'yes',
+    });
+    if (!parsed.success) {
+      setErrors(fieldErrors(parsed.error));
       return;
     }
-
-    if (!companyId) {
-      toast({
-        title: "Error",
-        description: "Company ID is required",
-        variant: "destructive",
-      });
+    setErrors({});
+    setBusy(true);
+    const reviews = supabaseBrowser().from('reviews');
+    const { error } = reviewId
+      ? await reviews.update(parsed.data).eq('id', reviewId)
+      : await reviews.insert({ ...parsed.data, company_id: companyId });
+    if (error) {
+      setBusy(false);
+      setErrors({ form: error.code === 'P0001' ? error.message : 'Your review was not saved. Check your connection and try again.' });
       return;
     }
-
-    try {
-      setIsSubmitting(true);
-      const { error } = await supabase.from('reviews').insert({
-        ...data,
-        company_id: companyId,
-        reviewer_id: user.id,
-        status: 'pending'
-      });
-
-      if (error) throw error;
-
-      toast({
-        title: "Success",
-        description: "Your review has been submitted successfully and is pending approval.",
-      });
-      
-      reset();
-      onSuccess?.();
-    } catch (error) {
-      console.error('Error submitting review:', error);
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : 'Failed to submit review',
-        variant: "destructive",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    router.push('/account?sent=1');
+    router.refresh();
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center min-h-[400px]" role="status" aria-label="Loading form...">
-        <LoadingSpinner size="lg" />
-      </div>
-    );
-  }
+  const describe = (name: string) => (errors[name] ? { 'aria-invalid': true, 'aria-describedby': `${name}-error` } : {});
 
   return (
-    <form 
-      onSubmit={(e) => {
-        e.preventDefault();
-        console.log('Form onSubmit triggered');  // Debug log
-        handleSubmit(handleReviewSubmit)(e);
-      }} 
-      className="space-y-6"
-    >
-      {/* Company Name */}
-      {selectedCompany && (
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100">
-            Review for {selectedCompany.name}
-          </h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-            Share your experience working at {selectedCompany.name}
-          </p>
-        </div>
-      )}
-
-      {/* Rating */}
-      <div>
-        <div role="group" aria-label="Rating">
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="rating-label">
-            Overall Rating <span className="text-red-500">*</span>
-          </label>
-          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-1">
-              {[1, 2, 3, 4, 5].map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setValue('rating', value)}
-                  className={`p-1 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors
-                    ${rating >= value ? 'text-yellow-400' : 'text-gray-300 dark:text-gray-600'}`}
-                  aria-label={`Rate ${value} out of 5 stars`}
-                  aria-pressed={rating >= value}
-                >
-                  <svg className="w-8 h-8" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
-                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                  </svg>
-                </button>
-              ))}
-            </div>
-            <span className="text-sm text-gray-600 dark:text-gray-400" aria-live="polite">
-              {rating || 0} out of 5 stars
-            </span>
-          </div>
-          {errors.rating && (
-            <p className="mt-1 text-sm text-red-600">{errors.rating.message}</p>
-          )}
-        </div>
-      </div>
-
-      {/* Title */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="title-label">
-          Review Title <span className="text-red-500">*</span>
-        </label>
-        <Input
-          {...register('title')}
-          type="text"
-          placeholder="Summarize your experience in a title"
-          className="w-full"
-          aria-labelledby="title-label"
-        />
-        {errors.title && (
-          <p className="mt-1 text-sm text-red-600">{errors.title.message}</p>
-        )}
-      </div>
-
-      {/* Position */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="position-label">
-          Position <span className="text-red-500">*</span>
-        </label>
-        <Input
-          {...register('position')}
-          type="text"
-          list="positions"
-          placeholder="Your job title"
-          className="w-full"
-          aria-labelledby="position-label"
-        />
-        <datalist id="positions">
-          {commonPositions.map((pos) => (
-            <option key={pos} value={pos} />
+    <form onSubmit={submit} noValidate className="max-w-xl space-y-6">
+      <fieldset>
+        <legend className="label">Your rating</legend>
+        <div className="flex gap-2">
+          {[1, 2, 3, 4, 5].map((value) => (
+            <label
+              key={value}
+              className={`relative flex h-12 w-12 cursor-pointer items-center justify-center border border-ink text-lg font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-link ${value <= rating ? 'bg-hivis' : 'bg-white'}`}
+            >
+              <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => setRating(value)} className="absolute inset-0 cursor-pointer opacity-0" />
+              {value}
+            </label>
           ))}
-        </datalist>
-        {errors.position && (
-          <p className="mt-1 text-sm text-red-600">{errors.position.message}</p>
-        )}
-      </div>
+        </div>
+        <p className="hint mt-1">1 is terrible, 5 is excellent</p>
+        {errors.rating && <p className="mt-1 text-alert">{errors.rating}</p>}
+      </fieldset>
 
-      {/* Employment Status */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="employment-status-label">
-          Employment Status <span className="text-red-500">*</span>
-        </label>
-        <select
-          {...register('employment_status')}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
-          aria-labelledby="employment-status-label"
-        >
-          {employmentOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
+      <Field name="title" label="Title" error={errors.title}>
+        <input id="title" name="title" defaultValue={initial.title} maxLength={100} className="field" {...describe('title')} />
+      </Field>
+      <Field name="position" label="Your job title" error={errors.position}>
+        <input id="position" name="position" defaultValue={initial.position} maxLength={100} className="field" {...describe('position')} />
+      </Field>
+      <Field name="employment_status" label="Type of work" error={errors.employment_status}>
+        <select id="employment_status" name="employment_status" defaultValue={initial.employment_status ?? 'Full-time'} className="field">
+          {EMPLOYMENT_TYPES.map((type) => <option key={type}>{type}</option>)}
         </select>
-        {errors.employment_status && (
-          <p className="mt-1 text-sm text-red-600">{errors.employment_status.message}</p>
-        )}
-      </div>
+      </Field>
+      <Field name="pros" label="What was good?" error={errors.pros}>
+        <textarea id="pros" name="pros" rows={4} defaultValue={initial.pros} maxLength={2000} className="field" {...describe('pros')} />
+      </Field>
+      <Field name="cons" label="What was bad?" error={errors.cons}>
+        <textarea id="cons" name="cons" rows={4} defaultValue={initial.cons} maxLength={2000} className="field" {...describe('cons')} />
+      </Field>
 
-      {/* Current Employee */}
-      <div className="flex items-center">
-        <input
-          {...register('is_current_employee')}
-          type="checkbox"
-          className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
-          id="is-current-employee"
-        />
-        <label
-          htmlFor="is-current-employee"
-          className="ml-2 block text-sm text-gray-700 dark:text-gray-300"
-        >
-          I currently work here
+      <div className="space-y-2">
+        <label className="flex min-h-[44px] items-center gap-3">
+          <input type="checkbox" name="is_current_employee" value="yes" defaultChecked={initial.is_current_employee} className="h-5 w-5" />
+          I work there now
+        </label>
+        <label className="flex min-h-[44px] items-center gap-3">
+          <input type="checkbox" name="recommend" value="yes" defaultChecked={initial.recommend ?? false} className="h-5 w-5" />
+          I would recommend working there
         </label>
       </div>
 
-      {/* Pros */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="pros-label">
-          Pros <span className="text-red-500">*</span>
-        </label>
-        <textarea
-          {...register('pros')}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
-          rows={3}
-          placeholder="What did you like about working here? (minimum 10 characters)"
-          maxLength={1000}
-          aria-labelledby="pros-label"
-        />
-        {errors.pros && (
-          <p className="mt-1 text-sm text-red-600">{errors.pros.message}</p>
-        )}
-        <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          {1000 - (pros?.length || 0)} characters remaining
-        </div>
-      </div>
-
-      {/* Cons */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="cons-label">
-          Cons <span className="text-red-500">*</span>
-        </label>
-        <textarea
-          {...register('cons')}
-          className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100"
-          rows={3}
-          placeholder="What could be improved? (minimum 10 characters)"
-          maxLength={1000}
-          aria-labelledby="cons-label"
-        />
-        {errors.cons && (
-          <p className="mt-1 text-sm text-red-600">{errors.cons.message}</p>
-        )}
-        <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          {1000 - (cons?.length || 0)} characters remaining
-        </div>
-      </div>
-
-      {/* Reviewer Name */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="reviewer-name-label">
-          Your Name (optional)
-        </label>
-        <Input
-          {...register('reviewer_name')}
-          type="text"
-          placeholder="Your name (optional)"
-          className="w-full"
-        />
-      </div>
-
-      {/* Reviewer Email */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1" id="reviewer-email-label">
-          Your Email (optional)
-        </label>
-        <Input
-          {...register('reviewer_email')}
-          type="email"
-          placeholder="Your email (optional)"
-          className="w-full"
-        />
-      </div>
-
-      {/* Submit Button */}
-      <div className="flex justify-end space-x-4">
-        <Button
-          type="submit"
-          disabled={isSubmitting}
-          variant="default"
-          className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-md"
-        >
-          {isSubmitting ? (
-            <>
-              <LoadingSpinner size="sm" className="mr-2" />
-              Submitting...
-            </>
-          ) : (
-            'Submit Review'
-          )}
-        </Button>
-      </div>
+      <p className="hint">
+        Your name and email are never shown. Describe what happened to you, and do not name individual people.
+        A moderator reads every review before it appears.
+      </p>
+      {errors.form && <p role="alert" className="font-semibold text-alert">{errors.form}</p>}
+      <button type="submit" disabled={busy} className="btn">
+        {busy ? 'Sending' : reviewId ? 'Save changes' : 'Send review'}
+      </button>
     </form>
   );
-};
+}

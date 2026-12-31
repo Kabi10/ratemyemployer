@@ -1,126 +1,95 @@
-'use client'
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { Pager } from '@/components/Pager';
+import { Rating } from '@/components/Rating';
+import { RecordItem } from '@/components/RecordItem';
+import { ReviewItem } from '@/components/ReviewItem';
+import { matchNames, PUBLIC_RECORD_COLUMNS, type PublicRecord } from '@/lib/publicRecords';
+import { REVIEW_COLUMNS, type PublicReview } from '@/lib/reviews';
+import { supabaseServer } from '@/lib/supabaseServer';
+import { pageNumber, plural } from '@/lib/utils';
 
-import { useState } from 'react';
-import { useParams } from 'next/navigation';
-import { useCompany } from '@/hooks/useCompany';
-import { CompanyNews } from '@/components/CompanyNews';
-import { ReviewList } from '@/components/ReviewList';
-import { ReviewForm } from '@/components/ReviewForm';
-import { LoadingSpinner } from '@/components/LoadingSpinner';
-import { ErrorDisplay } from '@/components/ErrorDisplay';
-import { Button } from '@/components/ui/button';
+const SIZE = 20;
+interface Props { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }
 
-export default function CompanyPage() {
-  const { id } = useParams() as { id: string };
-  const { company, loading, error } = useCompany(id);
-  const [showReviewForm, setShowReviewForm] = useState(false);
+const getCompany = cache(async (id: string) => {
+  if (!/^\d{1,15}$/.test(id)) return null;
+  const supabase = await supabaseServer();
+  const { data } = await supabase.from('companies')
+    .select('id, name, description, industry, location, website, average_rating, total_reviews, recommendation_rate')
+    .eq('id', Number(id)).maybeSingle();
+  return data;
+});
 
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <LoadingSpinner size="lg" />
-      </div>
-    );
-  }
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
+  const company = await getCompany(params.id);
+  return company ? { title: company.name, description: `Reviews and official violations for ${company.name}.` } : {};
+}
 
-  if (error) {
-    return <ErrorDisplay message={typeof error === 'string' ? error : 'An error occurred'} />;
-  }
-
-  if (!company) {
-    return <ErrorDisplay message="Company not found" />;
-  }
+export default async function CompanyPage(props: Props) {
+  const params = await props.params;
+  const searchParams = await props.searchParams;
+  const company = await getCompany(params.id);
+  if (!company) notFound();
+  const supabase = await supabaseServer();
+  const page = pageNumber(searchParams.page);
+  const from = (page - 1) * SIZE;
+  const names = matchNames([company.name]);
+  const [reviews, records] = await Promise.all([
+    supabase.from('reviews').select(REVIEW_COLUMNS).eq('company_id', company.id).eq('status', 'approved')
+      .order('created_at', { ascending: false }).range(from, from + SIZE),
+    names.length
+      ? supabase.from('public_records').select(PUBLIC_RECORD_COLUMNS).overlaps('match_names', names)
+        .order('decision_date', { ascending: false }).limit(50)
+      : null,
+  ]);
+  const list = (reviews.data ?? []) as PublicReview[];
+  const official = (records?.data ?? []) as PublicRecord[];
+  const website = company.website && /^https?:\/\//i.test(company.website) ? company.website : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 mb-8">
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-                {company.name}
-              </h1>
-              <div className="flex items-center text-gray-600 dark:text-gray-400 space-x-4">
-                <span>{company.industry}</span>
-                {company.location && (
-                  <>
-                    <span>•</span>
-                    <span>{company.location}</span>
-                  </>
-                )}
-              </div>
-            </div>
-            <Button
-              onClick={() => setShowReviewForm(!showReviewForm)}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              {showReviewForm ? 'Cancel Review' : 'Write a Review'}
-            </Button>
-          </div>
+    <>
+      <h1 className="break-words">{company.name}</h1>
+      <p className="mt-2">
+        {[company.industry, company.location].filter(Boolean).join(', ')}
+        {website && <>{' '}<a href={website} target="_blank" rel="noopener noreferrer nofollow" className="link ml-2">Website</a></>}
+      </p>
+      {company.description && <p className="mt-3 max-w-prose">{company.description}</p>}
 
-          {company.description && (
-            <p className="text-gray-700 dark:text-gray-300 mb-6">
-              {company.description}
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 border-y border-line py-5">
+        {company.total_reviews ? (
+          <>
+            <Rating value={Number(company.average_rating)} size="lg" />
+            <p>
+              <strong className="text-lg">{Number(company.average_rating).toFixed(1)} out of 5</strong>, from {plural(company.total_reviews, 'review')}.
+              {' '}{Math.round(Number(company.recommendation_rate))}% would recommend it.
             </p>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-            <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-              <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">
-                Rating
-              </h3>
-              <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-                {company.average_rating?.toFixed(1) || 'N/A'}
-              </div>
-              <p className="text-gray-600 dark:text-gray-400">
-                Based on {company.total_reviews || 0} reviews
-              </p>
-            </div>
-
-            {company.website && (
-              <div className="bg-gray-50 dark:bg-gray-700 rounded-lg p-4">
-                <h3 className="text-lg font-semibold mb-2 text-gray-900 dark:text-white">
-                  Website
-                </h3>
-                <a
-                  href={company.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  {company.website}
-                </a>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {showReviewForm && (
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 mb-8">
-            <h2 className="text-2xl font-bold mb-6">Write a Review</h2>
-            <ReviewForm
-              companyId={company.id}
-              onSuccess={() => setShowReviewForm(false)}
-            />
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2">
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-              <h2 className="text-2xl font-bold mb-6">Reviews</h2>
-              {company.id && <ReviewList companyId={String(company.id)} />}
-            </div>
-          </div>
-
-          <div>
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8">
-              <h2 className="text-2xl font-bold mb-6">Recent News</h2>
-              <CompanyNews companyName={company.name} />
-            </div>
-          </div>
-        </div>
+          </>
+        ) : <p>No reviews yet. If you worked here, yours would be the first.</p>}
+        <Link href={`/companies/${company.id}/review`} className="btn-hivis sm:ml-auto">Write a review</Link>
       </div>
-    </div>
+
+      {official.length > 0 && (
+        <section className="mt-10">
+          <h2>Government penalties under this name</h2>
+          <p className="mt-2 max-w-prose">
+            Matched by name only, so an entry may belong to a different business with the same name. Compare the city, and check the official source.
+          </p>
+          <div className="rows mt-4">{official.map((record) => <RecordItem key={record.id} record={record} />)}</div>
+        </section>
+      )}
+
+      <section className="mt-10">
+        <h2>Reviews</h2>
+        {list.length ? (
+          <div className="rows mt-4">{list.slice(0, SIZE).map((review) => <ReviewItem key={review.id} review={review} />)}</div>
+        ) : <p className="mt-3">None published yet.</p>}
+        <Pager path={`/companies/${company.id}`} params={{}} page={page} hasNext={list.length > SIZE} />
+      </section>
+      <p className="mt-10"><Link href={`/report?about=company&id=${company.id}`} className="link">Report a mistake on this page</Link></p>
+    </>
   );
 }

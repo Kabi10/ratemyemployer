@@ -1,126 +1,28 @@
-'use client'
+import type { Metadata } from 'next';
+import Link from 'next/link';
 
+export const metadata: Metadata = { title: 'Privacy' };
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-4 py-12">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-8">Privacy Policy</h1>
-          <div className="prose prose-lg dark:prose-invert max-w-none">
-            <p className="text-gray-600 dark:text-gray-300 mb-8">
-              Last updated: {new Date().toLocaleDateString()}
-            </p>
-
-            <section className="mb-12">
-              <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-4">
-                1. Information We Collect
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
-                We collect information that you provide directly to us, including:
-              </p>
-              <ul className="list-disc pl-6 text-gray-600 dark:text-gray-300 mb-4">
-                <li className="mb-2">Account information (name, email, password)</li>
-                <li className="mb-2">Profile information</li>
-                <li className="mb-2">Review content and ratings</li>
-                <li className="mb-2">Communications with us</li>
-                <li>Usage data and analytics</li>
-              </ul>
-            </section>
-
-            <section className="mb-12">
-              <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-4">
-                2. How We Use Your Information
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
-                We use the information we collect to:
-              </p>
-              <ul className="list-disc pl-6 text-gray-600 dark:text-gray-300 mb-4">
-                <li className="mb-2">Provide and maintain our services</li>
-                <li className="mb-2">Process and display reviews</li>
-                <li className="mb-2">Communicate with you about our services</li>
-                <li className="mb-2">Improve and optimize our platform</li>
-                <li>Protect against fraud and abuse</li>
-              </ul>
-            </section>
-
-            <section className="mb-12">
-              <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-4">
-                3. Information Sharing
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
-                We do not sell your personal information. We may share your information with:
-              </p>
-              <ul className="list-disc pl-6 text-gray-600 dark:text-gray-300 mb-4">
-                <li className="mb-2">Service providers who assist in our operations</li>
-                <li className="mb-2">Law enforcement when required by law</li>
-                <li className="mb-2">Other users (only your public profile and reviews)</li>
-                <li>Third parties with your consent</li>
-              </ul>
-            </section>
-
-            <section className="mb-12">
-              <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-4">
-                4. Data Security
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
-                We implement appropriate technical and organizational measures to protect your personal information. However, no security system is impenetrable and we cannot guarantee the security of our systems 100%.
-              </p>
-            </section>
-
-            <section className="mb-12">
-              <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-4">
-                5. Your Rights
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
-                You have the right to:
-              </p>
-              <ul className="list-disc pl-6 text-gray-600 dark:text-gray-300 mb-4">
-                <li className="mb-2">Access your personal information</li>
-                <li className="mb-2">Correct inaccurate information</li>
-                <li className="mb-2">Request deletion of your information</li>
-                <li className="mb-2">Object to processing of your information</li>
-                <li>Withdraw consent</li>
-              </ul>
-            </section>
-
-            <section className="mb-12">
-              <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-4">
-                6. Cookies and Tracking
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
-                We use cookies and similar tracking technologies to collect information about your browsing activities. You can control cookies through your browser settings.
-              </p>
-            </section>
-
-            <section className="mb-12">
-              <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-4">
-                7. Children's Privacy
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
-                Our services are not directed to children under 13. We do not knowingly collect personal information from children under 13. If you become aware that a child has provided us with personal information, please contact us.
-              </p>
-            </section>
-
-            <section>
-              <h2 className="text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-4">
-                8. Contact Us
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mb-4">
-                If you have any questions about this Privacy Policy, please contact us at:
-              </p>
-              <ul className="list-none text-gray-600 dark:text-gray-300">
-                <li>Email: privacy@ratemyemployer.com</li>
-                <li>Address: [Your Address]</li>
-              </ul>
-            </section>
-
-            <p>
-              We&apos;re committed to protecting your privacy.
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="prose-plain">
+      <h1>Privacy</h1>
+      <p className="hint">Last changed December 31, 2026</p>
+      <h2>What we store</h2>
+      <ul>
+        <li>Your email address and an encrypted password, when you create an account.</li>
+        <li>Your reviews, and which account wrote each one.</li>
+        <li>Reports you send, and your email if you add it.</li>
+      </ul>
+      <h2>Who can see it</h2>
+      <p>Published reviews are public. The site never shows who wrote one, to visitors, employers or moderators. The site owner can see it in the database. We would only hand it over if the law required it.</p>
+      <p>Details in your review can still give you away, such as a rare job title or a date. Leave them out if that worries you.</p>
+      <h2>Services we use</h2>
+      <p>Supabase stores the data and handles sign-in. Vercel hosts the site and sees ordinary connection details, such as your IP address. We do not use advertising or tracking.</p>
+      <h2>Cookies</h2>
+      <p>One set of cookies keeps you signed in. There are no others.</p>
+      <h2>Deleting your data</h2>
+      <p>You can delete a review at any time under My reviews. To delete your account, <Link href="/report" className="link">send a request</Link> with the email you signed up with.</p>
     </div>
   );
 }
