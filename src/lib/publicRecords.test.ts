@@ -44,6 +44,12 @@ describe('addresses are cut down to the town', () => {
     expect(townFromFederalAddress('4-150 Nipissing Road<br>Milton, ON<br>L9T 1R5')).toBe('Milton, ON');
     expect(townFromFederalAddress('Unknown')).toBeNull();
   });
+  it('does not take a post box or rural route for a province', () => {
+    expect(townFromFederalAddress('25 Loring Drive, PO Box 9<br>Happy Valley, NL A0P 1E0')).toBe('Happy Valley, NL');
+    expect(townFromFederalAddress('496 Carleton Road, RR 2')).toBeNull();
+    expect(townFromFederalAddress('82 Signet Dr. Toronto, ON')).toBe('Toronto, ON');
+    expect(townFromFederalAddress('70 Mile House, BC')).toBe('70 Mile House, BC');
+  });
   it('reads BC addresses and never shows a street', () => {
     expect(townFromBcAddress('Bsmt, 8985 Monroe Avenue Burnaby')).toBe('Burnaby, BC');
     expect(townFromBcAddress('Joyce Avenue Powell River')).toBe('Powell River, BC');

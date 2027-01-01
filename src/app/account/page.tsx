@@ -24,7 +24,7 @@ export default async function AccountPage(props: { searchParams: Promise<{ sent?
       <h1>My reviews</h1>
       <p className="hint mt-2">Signed in as {user.email}. Only you can see this page.</p>
       {searchParams.sent && (
-        <p role="status" className="mt-6 border-l-8 border-hivis bg-white px-4 py-3 font-semibold">
+        <p role="status" className="notice mt-6 font-semibold">
           Review sent. It will appear once a moderator has read it.
         </p>
       )}

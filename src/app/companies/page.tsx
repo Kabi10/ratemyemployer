@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { OtherSites } from '@/components/OtherSites';
 import { Pager } from '@/components/Pager';
 import { Rating } from '@/components/Rating';
 import { normalizeEmployerName } from '@/lib/publicRecords';
@@ -57,7 +58,7 @@ export default async function CompaniesPage(props: Props) {
       </form>
 
       {records?.count ? (
-        <p className="mt-6 border-l-8 border-hivis bg-white px-4 py-3">
+        <p className="notice mt-6">
           <Link href={`/records?q=${encodeURIComponent(q)}`} className="link font-semibold">
             {plural(records.count, 'government penalty', 'government penalties')} for employers with “{q}” in the name
           </Link>
@@ -87,6 +88,7 @@ export default async function CompaniesPage(props: Props) {
             : sort ? 'No company has a rating yet.' : 'No companies yet.'}
         </p>
       )}
+      {q && page === 1 && <OtherSites name={q} />}
       <Pager path="/companies" params={{ q, sort }} page={page} hasNext={companies.data.length > SIZE} />
     </>
   );

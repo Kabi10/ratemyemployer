@@ -21,3 +21,25 @@
 **Existing functionality.** The first migration adds three made-up companies, and `get_location_statistics` shows anyone averages that include unapproved reviews. No page uses either.
 
 **Approach.** Old migrations stay as they are, so a new one, `20261231000001_remove_samples.sql`, removes both.
+
+## Glass design and both walls, brought back
+
+**Search results.** The old site had a glass look, `/fame` and `/shame`. The rebuild turned the walls into sorted company lists.
+
+**Approach.** Keep the working pages and change their shared styles. Add both walls as pages that read existing data, so the database does not change. Link to other review sites instead of copying from them.
+
+**Approval.** The owner chose to bring back the look and both walls.
+
+## BC first
+
+**Search results.** The import script, the database and the records page already handle the BC list. The walls read only the federal list.
+
+**Approach.** Show BC fines first on the home page and the Wall of Shame, then the rest of Canada. Add a province filter to the records page. The database does not change.
+
+**Approval.** The owner asked to start with BC and to include its list.
+
+## Street addresses in the federal list
+
+**Search results.** `townFromFederalAddress` took "PO", "RR" and "NW" for provinces, and kept the street when it shared a line with the town. About a dozen entries showed one.
+
+**Approach.** Accept only real province codes, drop the street, and import the list again.

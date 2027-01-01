@@ -4,8 +4,6 @@ module.exports = {
   async redirects() {
     const to = (source, destination) => ({ source, destination, permanent: false });
     return [
-      to('/fame', '/companies?sort=highest'),
-      to('/shame', '/companies?sort=lowest'),
       to('/login', '/auth/login'),
       to('/signup', '/auth/login?mode=signup'),
       to('/auth', '/auth/login'),

@@ -11,7 +11,7 @@ export function RecordItem({ record }: { record: PublicRecord }) {
         {record.penalty && <p className="font-semibold">{record.penalty}</p>}
       </div>
       <p className="hint">
-        {record.legal_name && `Legal name: ${record.legal_name}. `}
+        {record.legal_name && `Legal name: ${record.legal_name.replace(/\.$/, '')}. `}
         {record.address && `${record.address}. `}
         Decision dated {formatDate(record.decision_date)}.
       </p>

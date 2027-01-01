@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { OtherSites } from '@/components/OtherSites';
 import { Pager } from '@/components/Pager';
 import { Rating } from '@/components/Rating';
 import { RecordItem } from '@/components/RecordItem';
@@ -59,7 +60,7 @@ export default async function CompanyPage(props: Props) {
       </p>
       {company.description && <p className="mt-3 max-w-prose">{company.description}</p>}
 
-      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 border-y border-line py-5">
+      <div className="glass mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 p-5">
         {company.total_reviews ? (
           <>
             <Rating value={Number(company.average_rating)} size="lg" />
@@ -69,7 +70,7 @@ export default async function CompanyPage(props: Props) {
             </p>
           </>
         ) : <p>No reviews yet. If you worked here, yours would be the first.</p>}
-        <Link href={`/companies/${company.id}/review`} className="btn-hivis sm:ml-auto">Write a review</Link>
+        <Link href={`/companies/${company.id}/review`} className="btn sm:ml-auto">Write a review</Link>
       </div>
 
       {official.length > 0 && (
@@ -89,6 +90,7 @@ export default async function CompanyPage(props: Props) {
         ) : <p className="mt-3">None published yet.</p>}
         <Pager path={`/companies/${company.id}`} params={{}} page={page} hasNext={list.length > SIZE} />
       </section>
+      <OtherSites name={company.name} />
       <p className="mt-10"><Link href={`/report?about=company&id=${company.id}`} className="link">Report a mistake on this page</Link></p>
     </>
   );

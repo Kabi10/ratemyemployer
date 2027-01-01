@@ -1,17 +1,20 @@
+const token = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: 'class',
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
+      // Set for light and dark in src/app/globals.css
       colors: {
-        ink: { DEFAULT: '#14213D', soft: '#46536F' },
-        hivis: { DEFAULT: '#FFD60A', deep: '#E0B800' },
-        page: '#F3F5F9',
-        line: '#D5DBE6',
-        link: '#1D4ED8',
-        alert: '#A61B1B',
+        ink: { DEFAULT: token('ink'), soft: token('ink-soft') },
+        surface: token('surface'),
+        line: token('line'),
+        link: token('link'),
+        alert: token('alert'),
       },
-      fontFamily: { sans: ['var(--font-archivo)', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['var(--font-inter)', 'system-ui', 'sans-serif'] },
     },
   },
 };
