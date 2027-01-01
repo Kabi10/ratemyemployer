@@ -37,3 +37,9 @@
 **Approach.** Show BC fines first on the home page and the Wall of Shame, then the rest of Canada. Add a province filter to the records page. The database does not change.
 
 **Approval.** The owner asked to start with BC and to include its list.
+
+## Street addresses in the federal list
+
+**Search results.** `townFromFederalAddress` took "PO", "RR" and "NW" for provinces, and kept the street when it shared a line with the town. About a dozen entries showed one.
+
+**Approach.** Accept only real province codes, drop the street, and import the list again.

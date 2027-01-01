@@ -37,6 +37,9 @@ export const PROVINCES: Record<string, string> = {
   YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut',
 };
 
+/** Some BC entries have no readable town, but every entry from the BC list is in BC. */
+export const IN_BC = 'address.like."%, BC",source.eq.bc_esb';
+
 export const PUBLIC_RECORD_COLUMNS =
   'id, source, employer_name, legal_name, address, violations, penalty, decision_date, status';
 
@@ -95,9 +98,13 @@ export function htmlToText(value: string): string {
 
 /** Some owners work from home, so only the town is kept. */
 export function townFromFederalAddress(address: string): string | null {
-  const line = address.split(/<br\s*\/?>/i).map(htmlToText).find((l) => /,\s*[A-Z]{2}\b/.test(l));
-  const match = line?.match(/([^,]+),\s*([A-Z]{2})\b/);
-  return match ? `${match[1].trim()}, ${match[2]}` : null;
+  // "PO Box", "RR 2" and "NW" also look like a province code, so only real ones count
+  const pattern = new RegExp(`([^,]+),\\s*(${Object.keys(PROVINCES).join('|')})\\b`);
+  const match = address.split(/<br\s*\/?>/i).map((line) => htmlToText(line).match(pattern)).find(Boolean);
+  if (!match) return null;
+  // A number means the street is on the same line, so only the last word is kept
+  const town = match[1].trim();
+  return `${/\d/.test(town) && !/^\d+ Mile House$/.test(town) ? town.split(' ').pop() : town}, ${match[2]}`;
 }
 
 /** BC publishes the street and town in one line, so only a town on this list is ever shown. */

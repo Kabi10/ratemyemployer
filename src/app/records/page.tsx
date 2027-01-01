@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Pager } from '@/components/Pager';
 import { RecordItem } from '@/components/RecordItem';
-import { PROVINCES, PUBLIC_RECORD_COLUMNS, PUBLIC_RECORD_SOURCES, type PublicRecord } from '@/lib/publicRecords';
+import { IN_BC, PROVINCES, PUBLIC_RECORD_COLUMNS, PUBLIC_RECORD_SOURCES, type PublicRecord } from '@/lib/publicRecords';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { formatDate, pageNumber, plural, searchPattern } from '@/lib/utils';
 
@@ -22,7 +22,7 @@ export default async function RecordsPage(props: { searchParams: Promise<{ q?: s
 
   let query = supabase.from('public_records').select(PUBLIC_RECORD_COLUMNS, { count: 'exact' });
   if (source) query = query.eq('source', source);
-  if (province) query = query.like('address', `%, ${province}`);
+  if (province) query = province === 'BC' ? query.or(IN_BC) : query.like('address', `%, ${province}`);
   if (q) query = query.or(`employer_name.ilike."${searchPattern(q).replace(/\\/g, '\\\\')}",legal_name.ilike."${searchPattern(q).replace(/\\/g, '\\\\')}"`);
   const [{ data, count, error }, updated, bc] = await Promise.all([
     query.order('decision_date', { ascending: false, nullsFirst: false }).order('id').range(from, from + SIZE - 1),
