@@ -21,10 +21,16 @@ export async function ratedWall(supabase: Client, wall: 'fame' | 'shame') {
 export const fineAmount = (penalty: string | null): number =>
   Number(penalty?.match(/^\$([\d,]+)/)?.[1].replace(/,/g, '') ?? 0);
 
-/** The largest fines. They are stored as text, so this reads every fine of $100,000 or more and sorts them here. */
-export async function largestFines(supabase: Client, count: number): Promise<PublicRecord[]> {
-  const { data, error } = await supabase.from('public_records').select(PUBLIC_RECORD_COLUMNS).eq('source', 'ircc')
-    .or('penalty.like."$___,___%",penalty.like."$%,___,___%"').limit(1000);
+/**
+ * The largest fines in BC, or in the rest of Canada. They are stored as text, so this reads every
+ * fine above a floor ($10,000 in BC, $100,000 elsewhere) and sorts them here.
+ */
+export async function largestFines(supabase: Client, area: 'bc' | 'elsewhere', count: number): Promise<PublicRecord[]> {
+  const query = supabase.from('public_records').select(PUBLIC_RECORD_COLUMNS);
+  const large = 'penalty.like."$___,___%",penalty.like."$%,___,___%"';
+  const { data, error } = await (area === 'bc'
+    ? query.like('address', '%, BC').or(`penalty.like."$__,___%",${large}`)
+    : query.or('address.is.null,address.not.like."%, BC"').or(large)).limit(1000);
   if (error) throw new Error(error.message);
   return (data as PublicRecord[]).sort((a, b) => fineAmount(b.penalty) - fineAmount(a.penalty) || a.id - b.id).slice(0, count);
 }

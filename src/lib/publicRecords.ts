@@ -31,6 +31,12 @@ export const PUBLIC_RECORD_SOURCES: Record<PublicRecordSource, { name: string; s
   },
 };
 
+export const PROVINCES: Record<string, string> = {
+  BC: 'British Columbia', AB: 'Alberta', SK: 'Saskatchewan', MB: 'Manitoba', ON: 'Ontario', QC: 'Quebec',
+  NB: 'New Brunswick', NS: 'Nova Scotia', PE: 'Prince Edward Island', NL: 'Newfoundland and Labrador',
+  YT: 'Yukon', NT: 'Northwest Territories', NU: 'Nunavut',
+};
+
 export const PUBLIC_RECORD_COLUMNS =
   'id, source, employer_name, legal_name, address, violations, penalty, decision_date, status';
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Pager } from '@/components/Pager';
 import { RecordItem } from '@/components/RecordItem';
-import { PUBLIC_RECORD_COLUMNS, PUBLIC_RECORD_SOURCES, type PublicRecord } from '@/lib/publicRecords';
+import { PROVINCES, PUBLIC_RECORD_COLUMNS, PUBLIC_RECORD_SOURCES, type PublicRecord } from '@/lib/publicRecords';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { formatDate, pageNumber, plural, searchPattern } from '@/lib/utils';
 
@@ -11,16 +11,18 @@ export const metadata: Metadata = {
 };
 const SIZE = 25;
 
-export default async function RecordsPage(props: { searchParams: Promise<{ q?: string; source?: string; page?: string }> }) {
+export default async function RecordsPage(props: { searchParams: Promise<{ q?: string; source?: string; province?: string; page?: string }> }) {
   const searchParams = await props.searchParams;
   const q = (searchParams.q ?? '').trim().slice(0, 80);
   const source = searchParams.source === 'ircc' || searchParams.source === 'bc_esb' ? searchParams.source : undefined;
+  const province = Object.hasOwn(PROVINCES, searchParams.province ?? '') ? searchParams.province : undefined;
   const page = pageNumber(searchParams.page);
   const from = (page - 1) * SIZE;
   const supabase = await supabaseServer();
 
   let query = supabase.from('public_records').select(PUBLIC_RECORD_COLUMNS, { count: 'exact' });
   if (source) query = query.eq('source', source);
+  if (province) query = query.like('address', `%, ${province}`);
   if (q) query = query.or(`employer_name.ilike."${searchPattern(q).replace(/\\/g, '\\\\')}",legal_name.ilike."${searchPattern(q).replace(/\\/g, '\\\\')}"`);
   const [{ data, count, error }, updated, bc] = await Promise.all([
     query.order('decision_date', { ascending: false, nullsFirst: false }).order('id').range(from, from + SIZE - 1),
@@ -46,6 +48,13 @@ export default async function RecordsPage(props: { searchParams: Promise<{ q?: s
           <label htmlFor="q" className="label">Employer name</label>
           <input id="q" name="q" type="search" defaultValue={q} className="field" />
         </div>
+        <div>
+          <label htmlFor="province" className="label">Province or territory</label>
+          <select id="province" name="province" defaultValue={province ?? ''} className="field">
+            <option value="">All of Canada</option>
+            {Object.entries(PROVINCES).map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+          </select>
+        </div>
         {hasBc && <div>
           <label htmlFor="source" className="label">Published by</label>
           <select id="source" name="source" defaultValue={source ?? ''} className="field">
@@ -56,9 +65,9 @@ export default async function RecordsPage(props: { searchParams: Promise<{ q?: s
         </div>}
         <button className="btn">Search</button>
       </form>
-      <p className="mt-6 font-semibold" role="status">{plural(count ?? 0, 'entry', 'entries')}{q && ` with “${q}” in the name`}</p>
+      <p className="mt-6 font-semibold" role="status">{plural(count ?? 0, 'entry', 'entries')}{q && ` with “${q}” in the name`}{province && ` in ${PROVINCES[province]}`}</p>
       {records.length > 0 && <div className="rows mt-2">{records.map((record) => <RecordItem key={record.id} record={record} />)}</div>}
-      <Pager path="/records" params={{ q, source }} page={page} hasNext={(count ?? 0) > from + SIZE} />
+      <Pager path="/records" params={{ q, source, province }} page={page} hasNext={(count ?? 0) > from + SIZE} />
     </>
   );
 }

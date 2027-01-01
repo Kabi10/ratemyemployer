@@ -29,3 +29,11 @@
 **Approach.** Keep the working pages and change their shared styles. Add both walls as pages that read existing data, so the database does not change. Link to other review sites instead of copying from them.
 
 **Approval.** The owner chose to bring back the look and both walls.
+
+## BC first
+
+**Search results.** The import script, the database and the records page already handle the BC list. The walls read only the federal list.
+
+**Approach.** Show BC fines first on the home page and the Wall of Shame, then the rest of Canada. Add a province filter to the records page. The database does not change.
+
+**Approval.** The owner asked to start with BC and to include its list.

@@ -12,7 +12,7 @@ export default async function HomePage() {
     supabase.from('reviews').select(`${REVIEW_COLUMNS}, company:companies(id, name)`)
       .eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
     supabase.from('public_records').select('id', { count: 'exact', head: true }),
-    largestFines(supabase, 5),
+    largestFines(supabase, 'bc', 5),
   ]);
   const latest = (reviews.data ?? []) as unknown as (PublicReview & { company: { id: number; name: string } })[];
 
@@ -37,7 +37,7 @@ export default async function HomePage() {
 
       <div className="grid gap-12 lg:grid-cols-2">
         <section>
-          <h2 className="mb-4">Wall of Shame: largest government fines</h2>
+          <h2 className="mb-4">Wall of Shame: largest fines in BC</h2>
           <ol className="space-y-3">
             {fines.map((record, index) => (
               <li key={record.id} className="card flex items-center gap-4 p-4">
