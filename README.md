@@ -3,6 +3,7 @@
 A website where people review places they have worked, anonymously, and check whether the government has penalized an employer.
 
 - **Reviews** are written on the site. A moderator reads each one before it appears. The site never shows who wrote it.
+- **Wall of Shame** (`/shame`) lists the largest government fines and the lowest rated employers. **Wall of Fame** (`/fame`) lists the highest rated. A company needs three published reviews to be ranked by rating.
 - **Government penalties** are copied from the official list of [employers who broke Canada's temporary foreign worker rules](https://www.canada.ca/en/immigration-refugees-citizenship/services/work-canada/employers-non-compliant.html), about 1,600 entries. [BC Employment Standards decisions](https://services.labour.gov.bc.ca/EmployerViolations) are supported too, but need permission first (see below).
 
 Reviews are not copied from other review sites. Their terms do not allow it, and nobody could check them.

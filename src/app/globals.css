@@ -3,26 +3,66 @@
 @tailwind utilities;
 
 @layer base {
-  body { @apply bg-page text-ink antialiased; }
-  h1, h2, h3 { font-stretch: 112%; @apply font-bold tracking-tight; text-wrap: balance; }
+  :root {
+    color-scheme: light;
+    --ink: 17 24 39;
+    --ink-soft: 75 85 99;
+    --surface: 255 255 255;
+    --line: 199 206 222;
+    --link: 29 78 216;
+    --alert: 185 28 28;
+    --backdrop:
+      radial-gradient(42rem 32rem at 8% 0%, rgb(96 165 250 / .38), transparent 70%),
+      radial-gradient(40rem 34rem at 96% 12%, rgb(192 132 252 / .36), transparent 70%),
+      radial-gradient(46rem 34rem at 60% 105%, rgb(244 114 182 / .22), transparent 70%),
+      linear-gradient(135deg, #eff6ff, #fff 50%, #faf5ff);
+  }
+  .dark {
+    color-scheme: dark;
+    --ink: 243 244 246;
+    --ink-soft: 190 198 212;
+    --surface: 30 36 58;
+    --line: 84 94 128;
+    --link: 147 197 253;
+    --alert: 252 165 165;
+    --backdrop:
+      radial-gradient(42rem 32rem at 8% 0%, rgb(37 99 235 / .42), transparent 70%),
+      radial-gradient(40rem 34rem at 96% 12%, rgb(147 51 234 / .4), transparent 70%),
+      radial-gradient(46rem 34rem at 60% 105%, rgb(190 24 93 / .24), transparent 70%),
+      linear-gradient(135deg, #0b1020, #141a30);
+  }
+  body { @apply text-ink antialiased; }
+  /* A separate layer, because fixed backgrounds on the body jump about on iPhones */
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--backdrop); }
+  h1, h2, h3 { @apply font-bold tracking-tight; text-wrap: balance; }
   h1 { @apply text-3xl sm:text-4xl; }
   h2 { @apply text-xl sm:text-2xl; }
   :focus-visible { @apply outline outline-[3px] outline-offset-2 outline-link; }
 }
 
 @layer components {
-  .shell { @apply mx-auto w-full max-w-5xl px-4 sm:px-6; }
-  .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded bg-ink px-5 font-semibold text-white hover:bg-[#22355F] disabled:opacity-60; }
-  .btn-hivis { @apply btn bg-hivis text-ink hover:bg-hivis-deep; }
-  .btn-plain { @apply btn border border-ink bg-white text-ink hover:bg-page; }
-  .field { @apply block min-h-[44px] w-full rounded border border-ink-soft bg-white px-3 py-2 text-base; }
+  .shell { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+  .glass {
+    @apply rounded-2xl border border-white/60 bg-surface/60 shadow-xl shadow-indigo-950/10 backdrop-blur-xl backdrop-saturate-150 dark:border-white/15 dark:bg-surface/55;
+  }
+  /* Same look for long lists, without asking phones to blur every row */
+  .card { @apply rounded-2xl border border-white/70 bg-surface/70 shadow-md shadow-indigo-950/5 dark:border-white/10 dark:bg-surface/70; }
+  .rows { @apply space-y-4; }
+  .rows > * { @apply card px-5; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-purple-600 px-5 font-semibold text-white shadow-md shadow-indigo-950/20 hover:from-blue-700 hover:to-purple-700 disabled:opacity-60; }
+  .btn-plain { @apply inline-flex min-h-[44px] items-center justify-center rounded-xl border border-line bg-surface/80 px-5 font-semibold text-ink hover:bg-surface disabled:opacity-60; }
+  .field { @apply block min-h-[44px] w-full rounded-xl border border-ink-soft/70 bg-surface/90 px-3 py-2 text-base text-ink placeholder:text-ink-soft; }
   .label { @apply mb-1 block font-semibold; }
   .hint { @apply text-sm text-ink-soft; }
   .link { @apply text-link underline underline-offset-2; }
-  .rows { @apply divide-y divide-line border-y border-line; }
+  .notice { @apply card border-l-4 border-l-purple-600 px-4 py-3 dark:border-l-purple-400; }
+  .gradient-text { @apply bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent dark:from-blue-300 dark:to-purple-300; }
   .prose-plain { @apply max-w-prose space-y-4 leading-relaxed; }
   .prose-plain h2 { @apply pt-4; }
   .prose-plain ul { @apply list-disc space-y-1 pl-5; }
-  /* Reflective band, as on a safety vest */
-  .band { height: 14px; background: linear-gradient(#FFD60A 0 4px, #C9D1DD 4px 10px, #FFD60A 10px 14px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise .5s cubic-bezier(.4, 0, .2, 1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 }

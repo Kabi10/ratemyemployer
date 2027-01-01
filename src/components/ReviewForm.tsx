@@ -66,7 +66,7 @@ export function ReviewForm({ companyId, reviewId, initial = {} }: Props) {
           {[1, 2, 3, 4, 5].map((value) => (
             <label
               key={value}
-              className={`relative flex h-12 w-12 cursor-pointer items-center justify-center border border-ink text-lg font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-link ${value <= rating ? 'bg-hivis' : 'bg-white'}`}
+              className={`relative flex h-12 w-12 cursor-pointer items-center justify-center rounded-xl border border-ink-soft text-lg font-bold has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-link ${value <= rating ? 'bg-amber-400 text-gray-900' : 'bg-surface/90'}`}
             >
               <input type="radio" name="rating" value={value} checked={rating === value} onChange={() => setRating(value)} className="absolute inset-0 cursor-pointer opacity-0" />
               {value}

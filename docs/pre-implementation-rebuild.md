@@ -21,3 +21,11 @@
 **Existing functionality.** The first migration adds three made-up companies, and `get_location_statistics` shows anyone averages that include unapproved reviews. No page uses either.
 
 **Approach.** Old migrations stay as they are, so a new one, `20261231000001_remove_samples.sql`, removes both.
+
+## Glass design and both walls, brought back
+
+**Search results.** The old site had a glass look, `/fame` and `/shame`. The rebuild turned the walls into sorted company lists.
+
+**Approach.** Keep the working pages and change their shared styles. Add both walls as pages that read existing data, so the database does not change. Link to other review sites instead of copying from them.
+
+**Approval.** The owner chose to bring back the look and both walls.

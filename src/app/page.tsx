@@ -1,50 +1,69 @@
 import Link from 'next/link';
-import { RecordItem } from '@/components/RecordItem';
 import { ReviewItem } from '@/components/ReviewItem';
-import { PUBLIC_RECORD_COLUMNS, type PublicRecord } from '@/lib/publicRecords';
+import { Rank } from '@/components/Wall';
 import { REVIEW_COLUMNS, type PublicReview } from '@/lib/reviews';
 import { supabaseServer } from '@/lib/supabaseServer';
 import { plural } from '@/lib/utils';
+import { largestFines } from '@/lib/walls';
 
 export default async function HomePage() {
   const supabase = await supabaseServer();
-  const [reviews, records] = await Promise.all([
+  const [reviews, records, fines] = await Promise.all([
     supabase.from('reviews').select(`${REVIEW_COLUMNS}, company:companies(id, name)`)
       .eq('status', 'approved').order('created_at', { ascending: false }).limit(3),
-    supabase.from('public_records').select(PUBLIC_RECORD_COLUMNS, { count: 'exact' })
-      .order('decision_date', { ascending: false, nullsFirst: false }).limit(4),
+    supabase.from('public_records').select('id', { count: 'exact', head: true }),
+    largestFines(supabase, 5),
   ]);
   const latest = (reviews.data ?? []) as unknown as (PublicReview & { company: { id: number; name: string } })[];
 
   return (
     <>
-      <section className="pb-12">
-        <h1 className="max-w-2xl text-4xl sm:text-5xl">Check an employer before you say yes</h1>
-        <p className="mt-4 max-w-prose text-lg">
-          Search reviews from people who worked there, and {records.count ? plural(records.count, 'penalty', 'penalties') : 'penalties'} published by government.
-        </p>
-        <form action="/companies" className="mt-6 flex max-w-xl flex-wrap gap-3">
-          <label htmlFor="q" className="sr-only">Company name</label>
-          <input id="q" name="q" type="search" required placeholder="Company name" className="field min-w-[12rem] flex-1" />
-          <button className="btn-hivis">Search</button>
-        </form>
+      <section className="rise py-8 text-center sm:py-14">
+        <h1 className="text-5xl font-extrabold sm:text-7xl lg:text-8xl">
+          <span className="gradient-text block pb-2">Rate My Employer</span>
+          <span className="mt-2 block text-2xl font-bold text-ink-soft sm:text-4xl">Share your work experience</span>
+        </h1>
+        <div className="glass mx-auto mt-10 max-w-2xl p-5 text-left sm:p-8">
+          <form action="/companies" className="flex flex-wrap gap-3">
+            <label htmlFor="q" className="sr-only">Company name</label>
+            <input id="q" name="q" type="search" required placeholder="Company name" className="field min-h-[52px] min-w-[12rem] flex-1 text-lg" />
+            <button className="btn min-h-[52px]">Search</button>
+          </form>
+          <p className="mt-4">
+            Search reviews from people who worked there, and {records.count ? plural(records.count, 'penalty', 'penalties') : 'penalties'} published by government.
+          </p>
+        </div>
       </section>
 
       <div className="grid gap-12 lg:grid-cols-2">
         <section>
-          <h2 className="mb-3">Latest reviews</h2>
+          <h2 className="mb-4">Wall of Shame: largest government fines</h2>
+          <ol className="space-y-3">
+            {fines.map((record, index) => (
+              <li key={record.id} className="card flex items-center gap-4 p-4">
+                <Rank place={index + 1} wall="shame" />
+                <div className="min-w-0">
+                  <Link href={`/records?q=${encodeURIComponent(record.employer_name)}`} className="break-words font-bold hover:underline">{record.employer_name}</Link>
+                  <p className="hint">{record.address}</p>
+                  <p>{record.penalty}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4"><Link href="/shame" className="link">See the Wall of Shame</Link></p>
+        </section>
+        <section>
+          <h2 className="mb-4">Latest reviews</h2>
           {latest.length ? (
             <div className="rows">{latest.map((review) => <ReviewItem key={review.id} review={review} company={review.company} />)}</div>
           ) : (
-            <p className="border-y border-line py-6">
-              There are no reviews here yet. <Link href="/companies/new" className="link">Write the first one</Link>.
-            </p>
+            <div className="card p-6">
+              <p className="text-lg font-semibold">There are no reviews here yet</p>
+              <p className="mt-1">Yours would be the first. Your name is never shown.</p>
+              <Link href="/companies" className="btn mt-4">Review an employer</Link>
+            </div>
           )}
-        </section>
-        <section>
-          <h2 className="mb-3">Latest government penalties</h2>
-          <div className="rows">{((records.data ?? []) as PublicRecord[]).map((record) => <RecordItem key={record.id} record={record} />)}</div>
-          <p className="mt-4"><Link href="/records" className="link">See all penalties</Link></p>
+          <p className="mt-4"><Link href="/fame" className="link">See the Wall of Fame</Link></p>
         </section>
       </div>
     </>
